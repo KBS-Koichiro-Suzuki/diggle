@@ -1,0 +1,182 @@
+# ============================================================
+# Environment variables / secrets
+# ============================================================
+.env
+.env.*
+!.env.example
+
+# 認証情報・トークン・サービスアカウントキー
+credentials.json
+client_secret*.json
+service_account*.json
+token.json
+*.pem
+*.key
+
+# Playwrightで保存した認証状態
+auth.json
+storage_state.json
+playwright/.auth/
+**/storage_state*.json
+
+
+# ============================================================
+# Python
+# ============================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyd
+*.so
+
+# 仮想環境
+.venv/
+venv/
+env/
+ENV/
+
+# Pythonパッケージ・ビルド成果物
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# テスト・静的解析・カバレッジ
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.tox/
+.nox/
+
+
+# ============================================================
+# Project runtime data
+# ============================================================
+
+# 入力データ・処理結果
+# ディレクトリ自体をGit管理する場合は data/.gitkeep を配置する
+data/*
+!data/.gitkeep
+in/*
+
+# 実行ログ
+# ディレクトリ自体をGit管理する場合は logs/.gitkeep を配置する
+logs/*
+!logs/.gitkeep
+
+# 一般的なログ・一時ファイル
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+
+# ============================================================
+# Excel / CSV temporary files
+# ============================================================
+~$*.xlsx
+~$*.xls
+~$*.xlsm
+~$*.csv
+*.xlk
+
+# ============================================================
+# Playwright artifacts
+# ============================================================
+playwright-report/
+test-results/
+blob-report/
+trace.zip
+traces/
+screenshots/
+videos/
+downloads/
+
+# Playwrightが生成する個別成果物
+*.webm
+*.har
+
+
+# ============================================================
+# Browser profiles and sessions
+# ============================================================
+browser-data/
+user-data-dir/
+chrome-profile/
+chromium-profile/
+
+
+# ============================================================
+# VS Code
+# ============================================================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
+
+# VS Codeローカル履歴
+.history/
+
+
+# ============================================================
+# IDEs
+# ============================================================
+.idea/
+*.iml
+
+
+# ============================================================
+# Operating system
+# ============================================================
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*/
+
+
+# ============================================================
+# Jupyter
+# ============================================================
+.ipynb_checkpoints/
+
+
+# ============================================================
+# Local scripts and local overrides
+# ============================================================
+config/config.local.yaml
+config/config.*.local.yaml

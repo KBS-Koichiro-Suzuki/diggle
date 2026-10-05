@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run All",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "main",
+            "cwd": "${workspaceFolder}"
+        },
+        {
+            "name": "Get Input Files",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "services.get_input_files",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

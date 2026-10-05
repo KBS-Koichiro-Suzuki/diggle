@@ -1,0 +1,5 @@
+diggle:
+  base_url: https://kirin-kb.diggle.jp
+
+logging:
+  path: logs
