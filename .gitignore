@@ -78,6 +78,8 @@ coverage.xml
 data/*
 !data/.gitkeep
 in/*
+user_data
+user_data/*
 
 # 実行ログ
 # ディレクトリ自体をGit管理する場合は logs/.gitkeep を配置する

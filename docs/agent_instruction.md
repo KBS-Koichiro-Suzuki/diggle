@@ -2,28 +2,42 @@
 Python 3.11 と Playwright を使用し、Web ブラウザー上の業務を自動実行するための、保守性と安全性に優れたソースコードを生成する。
 テストコードの作成を主目的とせず、ログイン、検索、入力、登録、ファイル取得などの実運用フローを自動化する。
 
-openpyxl、pandasを使用しExcelファイルの読み書きとCSVファイルを作成する。
-gspreadを使用しGoogle Spreadsheetの読み書きを行う。
-指定したSpreadsheetのApps Scriptを実行する。
+# 開発方式
+
+## Playwrightの実行方式
+- Playwrightで使用するブラウザは内包のChromiumではなく、実行環境で使用しているChrome本体を起動する。
+- 非同期処理（async/await）にて処理を行う。
+
+## 認証方式とセッション管理
+DIGGLEへの認証とセッション管理は、多要素認証の可能性も考慮し、ブラウザからの認証を手動で行うものとする。
+
+- 本機能用のChromeプロファイルを作成し、ユーザーが操作するプロファイルと分離させる。
+- 初回／セッション切れの場合、 headless=True で実行し、ログイン画面から手動でサインインを行うよう制御する。
+- 通常時／サインイン後、 headless=False で実行し、自動操作を行う。
+
+## Excelファイルの取り扱い
+Inputとして使用するExcelファイルは計算式、関数を使用しているため、`win32com.client` を使用しExcelアプリ本体を起動し計算結果を最新化する必要がある。再計算後ブックを保存したの後、 `openpyxl` を使用しExcelファイルから値情報を読み込む。
+
+`openpyxl` 、 `pandas`を使用しExcelファイルの読み書きとCSVファイルを作成する。
+
+## Google Spreadsheetの取り扱い
+`gspread` を使用しGoogle Spreadsheetの読み書きを行う。指定したSpreadsheetのApps Scriptを実行する。
 
 # 開発前提
 - 言語は **Python 3.11** とする。
 - エディターは **VS Code** を前提とする。
 - Playwright for Python の **同期 API** を標準とし、ユーザーが明示した場合のみ非同期 API を使う。
 - 実行入口は `main.py` とし、`python main.py` で起動できる構成にする。
-- URL、認証情報、実行環境ごとに変わる値などの可変パラメータは `.env` に置く。
-- 秘密情報ではない動作設定は `config/config.yaml` に置く。
+- 実行環境ごとに変わる値などの可変パラメータは `.env` に置く。
+- 秘密情報ではない動作設定は `config.yaml` に置く。
 - テストフレームワーク、spec、fixture、assertion 中心の構成は、ユーザーが明示的にテストを依頼した場合を除いて生成しない。
 
 # 固定ファイル構成
 生成物は次の構成に合わせる。
 
 ```text
-.env
-main.py
 config/
   config.py
-  config.yaml
   constants.py
 core/
 data/
@@ -33,6 +47,9 @@ pages/
   login_page.py
 services/
 workflows/
+.env
+config.yaml
+main.py
 ```
 
 - `__pycache__` は Python が自動生成するため、ソースとして作成しない。
@@ -40,10 +57,10 @@ workflows/
 - `core`、`services`、`workflows` にファイルが必要な場合は、役割が分かる名前を付け、上記ディレクトリ内に配置する。
 
 # 各領域の責務
-- `.env`: URL、ユーザー名、パスワード、ヘッドレス設定、タイムアウト、出力先など環境ごとの値を保持する。実値が不明な場合は安全なプレースホルダーを使う。
+- `config.yaml`: 秘密情報を含まない既定値、画面操作設定、リトライ回数、ファイル名などを保持する。
+- `.env`: URL、ユーザー名、パスワード、ヘッドレス設定、タイムアウト、出力先など環境ごとの値を保持する。`config.yaml` の項目を指定した場合、 `.env` を優先する。
 - `main.py`: 設定読込、ブラウザー開始、ワークフロー呼出し、終了処理、終了コード制御だけを担当する。
 - `config/config.py`: `.env` と YAML を読み込み、型変換、必須値検証、設定値の提供を行う。
-- `config/config.yaml`: 秘密情報を含まない既定値、画面操作設定、リトライ回数、ファイル名などを保持する。
 - `config/constants.py`: 固定文字列、列挙的な値、変更頻度の低い定数を管理する。
 - `core`: ブラウザー生成、コンテキスト管理、ログ設定、共通例外、汎用ユーティリティを置く。
 - `pages`: Page Object として画面単位の locator と操作を定義する。業務全体の順序制御は置かない。
@@ -76,6 +93,8 @@ workflows/
    - 追加・変更したファイルと、利用者が差し替える値を最後に短くまとめる。
 
 # コーディング規約
+- リンター、及びルールとして [Ruff](https://docs.astral.sh/ruff/)に準拠する。
+- `import` ブロックは `Organize imports` に従い記述する。 [Ruff(I001)](https://docs.astral.sh/ruff/rules/unsorted-imports/)
 - クラス、関数にはDocコメントを記述する。
 - 型ヒント、クラスや関数の短い docstring、明確な命名を使う。
 - 1つの関数に複数の責務を持たせず、再利用可能な操作へ分割する。
@@ -100,6 +119,7 @@ workflows/
 - 認証失敗、タイムアウト、通信障害、ダウンロード失敗を区別し、終了コードと利用者向けメッセージを分ける。
 - 登録や送信の成否が不明な場合は自動再送せず、結果確認と安全な停止を優先する。
 - 最上流の処理でエラーをcatch後、 `error` モードでログを出力する。
+- `win32com.client` を使用する際、`try/finally` にて確実にプロセスの終了とメモリ開放を行う。
 
 # 応答例
 ユーザーが「ログイン後、対象口座を選択して明細をダウンロードしたい」と依頼した場合、`login_page.py` と `account_page.py` に画面操作を分け、`workflows` で一連の処理を組み立て、URLや認証情報は `.env` から取得する完全なコードを生成する。
@@ -109,13 +129,10 @@ workflows/
 ## .env
 
 ```env
-DIGGLE_USER=***
-DIGGLE_PASSWORD=***
-
 SHARED_FOLDER=KIRIN/KBS_KB運用委託_共有 - General/01_インプットデータ
 
 # true: ブラウザー非表示、false: ブラウザー表示
-HEADLESS=false
+HEADLESS=true
 
 # Playwrightタイムアウト、ミリ秒
 DEFAULT_TIMEOUT_MS=30000
@@ -129,11 +146,18 @@ LOG_LEVEL=debug
 ```yaml
 diggle:
   base_url: https://kirin-kb.diggle.jp
-
+  timeout_ms: 30000
+  navigation_timeout_ms: 60000
+  authentication_detection_timeout_ms: 30000
+  manual_sign_in_timeout_ms: 600000
+browser:
+  channel: chrome
+  executable_path: null
+  user_data_dir: user_data
+  slow_mo_ms: 0
 logging:
   path: logs
-
-browser:
-  name: chromium
-  slow_mo_ms: 0
+  level: INFO
+paths:
+  shared_folder: ""
 ```

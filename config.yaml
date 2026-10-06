@@ -1,5 +1,14 @@
 diggle:
   base_url: https://kirin-kb.diggle.jp
-
+  timeout_ms: 30000
+  navigation_timeout_ms: 60000
+  authentication_detection_timeout_ms: 30000
+  manual_sign_in_timeout_ms: 600000
+browser:
+  channel: chrome
+  executable_path: null
+  user_data_dir: user_data
+  slow_mo_ms: 0
 logging:
   path: logs
+  level: INFO
