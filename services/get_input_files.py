@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from config.config import settings
+from config.config import BASE_DIR, settings
 from core.logger import logger
 
 
@@ -28,7 +28,7 @@ def execute() -> None:
         / folder_name
     )
 
-    dst = settings.base_dir / "in"
+    dst = BASE_DIR / "in"
 
     logger.debug(f"コピー元: {src}")
     logger.debug(f"コピー先: {dst}")

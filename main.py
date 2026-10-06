@@ -1,4 +1,4 @@
-"""DIGGLE自動操作の実行入口。"""
+"""DIGGLE自動操作の実行入口"""
 from __future__ import annotations
 
 import asyncio
@@ -16,7 +16,9 @@ from playwright.async_api import (
 from config.config import settings
 from config.constants import ExitCode
 from core.logger import logger
+from pages.achievement_data_source_page import AchievementDataSourcePage
 from pages.login_page import AuthenticationState, LoginPage
+from services import get_input_files
 
 
 async def launch_chrome(
@@ -85,12 +87,14 @@ async def run_automation(login_page: LoginPage) -> None:
     """認証後の既存自動操作を実行する。"""
     logger.info("サインイン済みです。自動操作を開始します。")
 
-    # 既存のAchievementDataSourcePage等の処理をawait付きで呼び出す。
-    # 例:
-    # data_source_page = AchievementDataSourcePage(login_page.page)
-    # saved_files = await data_source_page.download_latest_csv_files(
-    #     save_dir="./data",
-    # )
+    # 共有フォルダから対象ファイルを処理フォルダへコピー
+    get_input_files.execute()
+
+    # 元ファイルダウンロード
+    data_source_page = AchievementDataSourcePage(login_page.page)
+    saved_files = await data_source_page.download_latest_csv_files(save_dir="./data",)
+    for saved_file in saved_files:
+        logger.info("ダウンロード完了: %s", saved_file)    
 
 
 async def async_main() -> int:
