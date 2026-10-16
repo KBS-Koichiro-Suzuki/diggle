@@ -18,7 +18,6 @@ def _app_dir() -> Path:
     """プロジェクトルートを返す。"""
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
-
     return Path(__file__).resolve().parent.parent
 
 
@@ -31,7 +30,6 @@ def _abs(value: Path) -> Path:
     """相対パスをプロジェクトルート基準の絶対パスへ変換する。"""
     if value.is_absolute():
         return value
-
     return (BASE_DIR / value).resolve()
 
 
@@ -48,24 +46,11 @@ class DiggleConfig(Frozen):
     """DIGGLEの接続設定。"""
 
     base_url: str
-
-    # Playwrightの通常操作タイムアウト
     timeout_ms: float = 30_000
-
-    # ページ遷移のタイムアウト
     navigation_timeout_ms: float = 60_000
-
-    # 認証状態を判定するまでのタイムアウト
     authentication_detection_timeout_ms: float = 30_000
-
-    # 実行者による手動サインインの待機時間
     manual_sign_in_timeout_ms: float = 600_000
-
-    # ファイルのダウンロードや保存を待機するタイムアウト
     file_timeout_ms: float = 60_000
-
-    # 既存の.envとの後方互換性のために保持する。
-    # 現在の起動モードはmain.pyが認証状態に応じて制御する。
     headless: bool = False
 
 
@@ -114,27 +99,14 @@ class Settings(BaseSettings):
     """YAML、.env、OS環境変数を統合したアプリケーション設定。"""
 
     model_config = SettingsConfigDict(
-        # .env
         env_file=ENV_FILE,
         env_file_encoding="utf-8",
-
-        # DIGGLE__BASE_URL のような階層表現を有効にする
         env_nested_delimiter="__",
-
-        # 空文字を設定値として採用せず、YAMLまたは既定値を使用する
         env_ignore_empty=True,
-
-        # 大文字・小文字を区別しない
         case_sensitive=False,
-
-        # YAML
         yaml_file=CONFIG_FILE,
         yaml_file_encoding="utf-8",
-
-        # 設定オブジェクトを変更不可にする
         frozen=True,
-
-        # .envに認証情報など別用途の項目があってもエラーにしない
         extra="ignore",
     )
 
@@ -152,16 +124,7 @@ class Settings(BaseSettings):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """
-        設定ソースの優先順位を定義する。
-
-        優先順位:
-        1. Settings(...) の初期化引数
-        2. OS環境変数
-        3. .env
-        4. config.yaml
-        5. 各モデルの既定値
-        """
+        """設定ソースの優先順位を定義する。"""
         return (
             init_settings,
             env_settings,
@@ -174,10 +137,7 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """設定ファイルを読み込み、検証済み設定を返す。"""
     if not CONFIG_FILE.exists():
-        raise FileNotFoundError(
-            f"設定ファイルが見つかりません: {CONFIG_FILE}"
-        )
-
+        raise FileNotFoundError(f"設定ファイルが見つかりません: {CONFIG_FILE}")
     return Settings()
 
 
