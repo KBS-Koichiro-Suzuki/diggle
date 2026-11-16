@@ -1,14 +1,32 @@
 diggle:
+  # DIGGLEのルートURL
   base_url: https://kirin-kb.diggle.jp
+  # ヘッドレスモード規定値 ※.envファイルで起動時に変更可能
+  headless: true
+  # 通常タイムアウト値（ミリ秒）
   timeout_ms: 30000
+  # ページ読込タイムアウト値（ミリ秒）
   navigation_timeout_ms: 60000
+  # 認証状態反映のタイムアウト値（ミリ秒）
   authentication_detection_timeout_ms: 30000
+  # サインイン処理のタイムアウト値（ミリ秒）
   manual_sign_in_timeout_ms: 600000
 browser:
   channel: chrome
   executable_path: null
+  # プロファイル格納フォルダ
   user_data_dir: user_data
   slow_mo_ms: 0
+excel:
+  # Excel画面の表示フラグ
+  visible: false
+  # Excelを開いて再計算を実施するか
+  recalculate: false
 logging:
   path: logs
   level: INFO
+paths:
+  # 準備データの格納フォルダ
+  input: in
+  # 取込ファイルの作成先フォルダ
+  output: data

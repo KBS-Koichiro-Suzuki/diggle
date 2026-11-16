@@ -88,10 +88,17 @@ class LoggingConfig(Frozen):
         """ログレベルを大文字へ正規化する。"""
         return value.upper() if isinstance(value, str) else value
 
+class ExcelConfig(Frozen):
+    """Excelの設定"""
+
+    visible: bool = False
+    recalculate: bool = True
 
 class PathsConfig(Frozen):
     """業務データのパス設定。"""
 
+    input: str = ""
+    output: str = ""
     shared_folder: str = ""
 
 
@@ -113,6 +120,7 @@ class Settings(BaseSettings):
     diggle: DiggleConfig
     browser: BrowserConfig = BrowserConfig()
     logging: LoggingConfig
+    excel: ExcelConfig
     paths: PathsConfig = PathsConfig()
 
     @classmethod

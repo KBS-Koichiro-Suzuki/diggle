@@ -10,6 +10,7 @@ from core.logger import logger
 
 def execute(target_month: date) -> None:
     """指定年月フォルダのファイルをinフォルダへコピーする。"""
+    # TODO フォルダ名は最終的に"yyyy-MM"へ変更する
     folder_name = f"{target_month.year}年{target_month.month}月月次"
     src = Path.home() / settings.paths.shared_folder / folder_name
     dst = BASE_DIR / "in"

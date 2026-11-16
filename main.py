@@ -16,7 +16,7 @@ from config.constants import TARGET_MONTH_FORMAT, ExitCode
 from core.logger import logger
 from pages.achievement_data_source_page import AchievementDataSourcePage
 from pages.login_page import AuthenticationState, LoginPage
-from services import get_input_files
+from services import get_input_files, put_kb_cos
 
 
 def previous_month(base_date: date) -> date:
@@ -73,7 +73,7 @@ async def launch_chrome(
     *,
     headless: bool,
 ) -> BrowserContext:
-    """専用の永続プロファイルでインストール済みChromeを起動する。"""
+    """専用の永続プロファイルでChromeを起動する。"""
     user_data_dir = Path(settings.browser.user_data_dir)
     user_data_dir.mkdir(parents=True, exist_ok=True)
     launch_options: dict[str, object] = {
@@ -82,10 +82,6 @@ async def launch_chrome(
         "accept_downloads": True,
         "slow_mo": settings.browser.slow_mo_ms,
     }
-    if settings.browser.executable_path is not None:
-        launch_options["executable_path"] = str(settings.browser.executable_path)
-    else:
-        launch_options["channel"] = settings.browser.channel
 
     context = await playwright.chromium.launch_persistent_context(**launch_options)
     context.set_default_timeout(settings.diggle.timeout_ms)
@@ -176,13 +172,18 @@ async def run_automation(login_page: LoginPage, target_month: date) -> None:
     logger.info("処理対象年月=%s", target_month_text)
     logger.info("サインイン済みです。自動操作を開始します。")
 
+    # SPOの同期フォルダから作業フォルダへファイルをコピー
     get_input_files.execute(target_month)
 
     data_source_page = AchievementDataSourcePage(login_page.page)
+
+    # 取込ファイルダウンロード
     saved_files = await data_source_page.download_latest_csv_files(save_dir="./data")
     for saved_file in saved_files:
         logger.info("ダウンロード完了: %s", saved_file)
 
+    # 100-2_売上原価ファイル作成
+    put_kb_cos.execute(target_month)
 
 async def async_main(target_month: date) -> int:
     """認証済みの通常モードを準備し、自動操作を実行する。"""
@@ -193,22 +194,32 @@ async def async_main(target_month: date) -> int:
             await run_automation(login_page, target_month)
             return int(ExitCode.SUCCESS)
     except PlaywrightError as exc:
-        logger.error("Playwright処理でエラーが発生しました: %s", exc)
+        logger.exception("Playwright処理でエラーが発生しました: %s", exc)
         return int(ExitCode.PAGE_OPERATION_ERROR)
     except Exception as exc:  # noqa: BLE001
-        logger.error("処理中にエラーが発生しました: %s", exc)
+        logger.exception("処理中にエラーが発生しました: %s", exc)
         return int(ExitCode.UNEXPECTED_ERROR)
     finally:
         await close_context_safely(context)
 
 
 def main() -> int:
-    """GUIで対象年月を取得し、非同期のメイン処理を開始する。"""
-    target_month = select_target_month()
-    if target_month is None:
-        logger.info("処理対象年月の指定がキャンセルされたため終了します。")
-        return int(ExitCode.SUCCESS)
-    return asyncio.run(async_main(target_month))
+    """GUIで対象年月を取得し、非同期のメイン処理を安全に実行する。"""
+    try:
+        target_month = select_target_month()
+        if target_month is None:
+            logger.info("処理対象年月の指定がキャンセルされたため終了します。")
+            return int(ExitCode.SUCCESS)
+
+        return asyncio.run(async_main(target_month))
+    except KeyboardInterrupt:
+        logger.warning("ユーザー操作により処理が中断されました。")
+        return int(ExitCode.UNEXPECTED_ERROR)
+    except Exception:
+        logger.exception(
+            "メイン処理で予期しないエラーが発生しました。安全に終了します。"
+        )
+        return int(ExitCode.UNEXPECTED_ERROR)
 
 
 if __name__ == "__main__":

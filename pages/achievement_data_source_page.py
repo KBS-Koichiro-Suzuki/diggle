@@ -75,6 +75,7 @@ class AchievementDataSourcePage:
         """
         destination = Path(save_dir)
         destination.mkdir(parents=True, exist_ok=True)
+        self._clear_download_directory(destination)
 
         await self.open()
         targets = await self._collect_latest_targets()
@@ -96,6 +97,21 @@ class AchievementDataSourcePage:
             saved_files.append(saved_path)
 
         return saved_files
+
+    @staticmethod
+    def _clear_download_directory(directory: Path) -> None:
+        """ダウンロード開始前に保存先フォルダ内のファイルを全て削除する。"""
+        for path in directory.iterdir():
+            if not path.is_file():
+                continue
+            try:
+                path.unlink()
+                logger.debug("[DELETED] %s", path.resolve())
+            except OSError as exc:
+                raise RuntimeError(
+                    "ダウンロード保存先の既存ファイルを削除できません。"
+                    f" path={path.resolve()}, error={exc}"
+                ) from exc
 
     async def _wait_for_table(self) -> Locator:
         """データソース一覧テーブルが表示されるまで待機する。"""

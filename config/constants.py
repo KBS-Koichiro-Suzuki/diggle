@@ -2,6 +2,15 @@
 
 from enum import IntEnum
 
+TARGET_MONTH_FORMAT = "%Y-%m"
+INPUT_FILE_PREFIX = "原価"
+OUTPUT_FILE_PREFIX = "100-2"
+TARGET_SHEET_NAME = "新02"
+START_ROW = 4
+START_COLUMN = 2
+END_COLUMN = 31
+OUTPUT_ENCODING = "cp932"
+
 
 class ExitCode(IntEnum):
     """アプリケーション終了コード。"""

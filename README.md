@@ -19,6 +19,6 @@ pip install -r requirements.txt
 Playwriteの実行環境をインストールします。
 
 ```powershell
-playwright install chromium
+python -m playwright install chromium
 ```
 

@@ -19,3 +19,7 @@ class DataSourceNotFoundError(PageOperationError):
 
 class DownloadError(AutomationError):
     """CSV取得または保存に失敗した場合の例外。"""
+
+
+class FileSelectionError(AutomationError):
+    """対象ファイルを一意に選択できない場合の例外。"""
