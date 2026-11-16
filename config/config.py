@@ -1,3 +1,5 @@
+"""アプリケーション設定をYAML、.env、OS環境変数から読み込む。"""
+
 from __future__ import annotations
 
 import sys
@@ -36,10 +38,7 @@ def _abs(value: Path) -> Path:
 class Frozen(BaseModel):
     """変更不可の設定モデル基底クラス。"""
 
-    model_config = ConfigDict(
-        frozen=True,
-        extra="forbid",
-    )
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
 
 class DiggleConfig(Frozen):
@@ -51,17 +50,33 @@ class DiggleConfig(Frozen):
     authentication_detection_timeout_ms: float = 30_000
     manual_sign_in_timeout_ms: float = 600_000
     file_timeout_ms: float = 60_000
-    headless: bool = False
+
+
+class GoogleConfig(Frozen):
+    """Google Workspaceへの接続・認証確認設定。"""
+
+    docs_url: str = "https://docs.google.com/"
+    authentication_detection_timeout_ms: float = 30_000
+    manual_sign_in_timeout_ms: float = 600_000
+
+    @field_validator("docs_url")
+    @classmethod
+    def validate_docs_url(cls, value: str) -> str:
+        """Google Docs URLであることを検証する。"""
+        normalized = value.strip()
+        if not normalized.startswith("https://docs.google.com/"):
+            raise ValueError("google.docs_urlにはhttps://docs.google.com/を指定してください。")
+        return normalized
 
 
 class BrowserConfig(Frozen):
     """ブラウザー起動設定。"""
 
     channel: str = "chrome"
+    headless: bool = False
     executable_path: Path | None = None
     user_data_dir: Path = Path("user_data")
     slow_mo_ms: int = 0
-    headless: bool = False
 
     @field_validator("executable_path", "user_data_dir")
     @classmethod
@@ -88,11 +103,13 @@ class LoggingConfig(Frozen):
         """ログレベルを大文字へ正規化する。"""
         return value.upper() if isinstance(value, str) else value
 
+
 class ExcelConfig(Frozen):
-    """Excelの設定"""
+    """Excelの設定。"""
 
     visible: bool = False
     recalculate: bool = True
+
 
 class PathsConfig(Frozen):
     """業務データのパス設定。"""
@@ -118,6 +135,7 @@ class Settings(BaseSettings):
     )
 
     diggle: DiggleConfig
+    google: GoogleConfig = GoogleConfig()
     browser: BrowserConfig = BrowserConfig()
     logging: LoggingConfig
     excel: ExcelConfig
