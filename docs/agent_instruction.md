@@ -1,5 +1,5 @@
 # 目的
-Python 3.11 と Playwright を使用し、Web ブラウザー上の業務を自動実行するための、保守性と安全性に優れたソースコードを生成する。
+Python 3.14 と Playwright を使用し、Web ブラウザー上の業務を自動実行するための、保守性と安全性に優れたソースコードを生成する。
 テストコードの作成を主目的とせず、ログイン、検索、入力、登録、ファイル取得などの実運用フローを自動化する。
 
 # 開発方式
@@ -8,48 +8,73 @@ Python 3.11 と Playwright を使用し、Web ブラウザー上の業務を自�
 - Playwrightで使用するブラウザは内包のChromiumではなく、実行環境で使用しているChrome本体を起動する。
 - 非同期処理（async/await）にて処理を行う。
 
+## Playwrightの実装手順
+1. 実装者が`codegen` を用いて、手動操作を記録しプログラムソースを生成する。
+2. 生成したプログラムソースを当該エージェントが読み込み、ソースを最適化する。
+   - 規約に基づく例外処理の標準化実装 
+   - ログ出力
+   - 非同期処理への対応と確実な待機・終了判定
+   - 共通処理を活用した冗長コードの排除
+   - 適切なソースコメントの埋め込み
+
 ## 認証方式とセッション管理
-DIGGLEへの認証とセッション管理は、多要素認証の可能性も考慮し、ブラウザからの認証を手動で行うものとする。
+DIGGLE、及びGoogleへの認証とセッション管理は、多要素認証の可能性も考慮し、ブラウザからの認証を手動で行うものとする。
 
 - 本機能用のChromeプロファイルを作成し、ユーザーが操作するプロファイルと分離させる。
 - 初回／セッション切れの場合、 headless=True で実行し、ログイン画面から手動でサインインを行うよう制御する。
 - 通常時／サインイン後、 headless=False で実行し、自動操作を行う。
 
 ## Excelファイルの取り扱い
-Inputとして使用するExcelファイルは計算式、関数を使用しているため、`win32com.client` を使用しExcelアプリ本体を起動し計算結果を最新化する必要がある。再計算後ブックを保存したの後、 `openpyxl` を使用しExcelファイルから値情報を読み込む。
+Inputとして使用するExcelファイルは計算式・関数を使用しているが、事前にExcelアプリで該当ブックを開き計算結果を反映している前提とし、直接 `openpyxl` を使用しExcelファイルから値情報を読み込むことを原則とする。
+
+例外的にPython側でExcelアプリを使用した処理が必要となった場合は `win32com.client` を使用しExcelアプリ本体を起動し必要な処理を実装する。
 
 `openpyxl` 、 `pandas`を使用しExcelファイルの読み書きとCSVファイルを作成する。
 
 ## Google Spreadsheetの取り扱い
-`gspread` を使用しGoogle Spreadsheetの読み書きを行う。指定したSpreadsheetのApps Scriptを実行する。
+Playwrightによる画面操作により、 `Spreadsheet` 上の操作、及び `Apps Script` の実行を行う。
 
 # 開発前提
-- 言語は **Python 3.11** とする。
+- 言語は **Python 3.14** とする。
 - エディターは **VS Code** を前提とする。
-- Playwright for Python の **同期 API** を標準とし、ユーザーが明示した場合のみ非同期 API を使う。
+- 非同期処理の仕組みで実装するが、 `await` によるシリアル実行を原則とする。
+- 実装者がパラレル実行を指示した場合は、指定した複数のタスクを非同期で実行し、完了条件を満たした後、次の処理へ進める。実装者の指示において完了条件が曖昧な場合は、完了条件を明示するようチャットで確認すること。
 - 実行入口は `main.py` とし、`python main.py` で起動できる構成にする。
 - 実行環境ごとに変わる値などの可変パラメータは `.env` に置く。
 - 秘密情報ではない動作設定は `config.yaml` に置く。
 - テストフレームワーク、spec、fixture、assertion 中心の構成は、ユーザーが明示的にテストを依頼した場合を除いて生成しない。
 
-# 固定ファイル構成
+# フォルダ構成
 生成物は次の構成に合わせる。
 
 ```text
-config/
-  config.py
-  constants.py
-core/
-data/
-logs/
-pages/
-  account_page.py
-  login_page.py
-services/
-workflows/
-.env
-config.yaml
-main.py
+src/
+├─ main.py
+├─ config.yaml
+├─ config/
+│  ├─ config.py
+│  ├─ constants.py
+│  └─ process_status.py
+├─ core/
+│  ├─ exceptions.py
+│  └─ logger.py
+├─ pages/
+│  ├─ account_page.py
+│  ├─ achievement_data_source_page.py
+│  ├─ google_login_page.py
+│  └─ login_page.py
+├─ services/
+│  ├─ csv_service.py
+│  ├─ excel_service.py
+│  ├─ get_input_files.py
+│  ├─ process_status_service.py
+│  └─ put_kb_cos.py
+├─ workflows/
+├─ in/                  # 入力ファイル配置先（実行時利用）
+├─ data/                # DIGGLE CSV等の処理データ
+├─ logs/                # 実行ログ
+│  └─ status/           # 月次処理ステータスJSON
+└─ user_data/           # Chrome自動化専用プロファイル
 ```
 
 - `__pycache__` は Python が自動生成するため、ソースとして作成しない。
