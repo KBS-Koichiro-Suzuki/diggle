@@ -6,8 +6,10 @@ import asyncio
 
 from playwright.async_api import (
     BrowserContext,
-    Error as PlaywrightError,
     async_playwright,
+)
+from playwright.async_api import (
+    Error as PlaywrightError,
 )
 
 from config.constants import ExitCode

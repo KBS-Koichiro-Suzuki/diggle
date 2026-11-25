@@ -24,6 +24,7 @@ from playwright.async_api import (
 from config.config import settings
 from config.constants import TARGET_MONTH_FORMAT
 from config.process_status import ProcessCategory, ProcessState
+from core.execution_status_window import execution_status
 from core.logger import logger
 from pages.google_login_page import GoogleAuthenticationState, GoogleLoginPage
 from pages.login_page import AuthenticationState, LoginPage
@@ -178,6 +179,9 @@ class StartupWorkflow:
             )
             result = ExecutionSelection(target_month, selected)
             root.destroy()
+            execution_status.start(
+                f"{target_month.strftime(TARGET_MONTH_FORMAT)} の処理を開始しています。"
+            )
 
         ttk.Button(frame, text="ステータス再読込", command=load_status).grid(
             row=1,
