@@ -1,0 +1,42 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build",
+            "type": "process",
+            "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+            "args": [
+                "-m",
+                "PyInstaller",
+                "--noconfirm",
+                "--clean",
+                "--onefile",
+                "--noconsole",
+                "--name",
+                "diggle_automation",
+                "--add-data",
+                "${workspaceFolder}\\config.yaml;.",
+                "--distpath",
+                "${workspaceFolder}\\dist",
+                "--workpath",
+                "${workspaceFolder}\\build",
+                "--specpath",
+                "${workspaceFolder}\\build",
+                "${workspaceFolder}\\main.py"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "clear": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

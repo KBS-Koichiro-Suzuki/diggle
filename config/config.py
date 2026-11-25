@@ -17,21 +17,33 @@ from pydantic_settings import (
 
 
 def _app_dir() -> Path:
-    """プロジェクトルートを返す。"""
+    """アプリケーションの実行基準ディレクトリを返す。"""
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
+
+    return Path(__file__).resolve().parent.parent
+
+
+def _resource_dir() -> Path:
+    """config.yamlなどの内包リソース基準ディレクトリを返す。"""
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS)
+
     return Path(__file__).resolve().parent.parent
 
 
 BASE_DIR = _app_dir()
-CONFIG_FILE = BASE_DIR / "config.yaml"
+RESOURCE_DIR = _resource_dir()
+
+CONFIG_FILE = RESOURCE_DIR / "config.yaml"
 ENV_FILE = BASE_DIR / ".env"
 
 
 def _abs(value: Path) -> Path:
-    """相対パスをプロジェクトルート基準の絶対パスへ変換する。"""
+    """相対パスをアプリケーション実行基準の絶対パスへ変換する。"""
     if value.is_absolute():
         return value
+
     return (BASE_DIR / value).resolve()
 
 
@@ -64,8 +76,12 @@ class GoogleConfig(Frozen):
     def validate_docs_url(cls, value: str) -> str:
         """Google Docs URLであることを検証する。"""
         normalized = value.strip()
+
         if not normalized.startswith("https://docs.google.com/"):
-            raise ValueError("google.docs_urlにはhttps://docs.google.com/を指定してください。")
+            raise ValueError(
+                "google.docs_urlにはhttps://docs.google.com/を指定してください。"
+            )
+
         return normalized
 
 
@@ -163,7 +179,10 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """設定ファイルを読み込み、検証済み設定を返す。"""
     if not CONFIG_FILE.exists():
-        raise FileNotFoundError(f"設定ファイルが見つかりません: {CONFIG_FILE}")
+        raise FileNotFoundError(
+            f"設定ファイルが見つかりません: {CONFIG_FILE}"
+        )
+
     return Settings()
 
 
