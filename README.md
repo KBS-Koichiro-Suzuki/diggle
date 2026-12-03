@@ -54,7 +54,7 @@ OneDriveの設定によっては、ファイルがクラウド上にのみ存在
 
 ## 開発環境初期設定
 
-### 1. Pythonバージョンの確認
+### Pythonバージョンの確認
 
 VS Codeでプロジェクトフォルダを開き、ターミナルから以下を実行します。
 
@@ -70,7 +70,7 @@ Python 3.14.x
 
 ---
 
-### 2. 仮想Python環境の作成
+### 仮想Python環境の作成
 
 プロジェクト直下で以下を実行し、仮想Python環境 `.venv` を作成します。
 
@@ -82,7 +82,7 @@ python -m venv .venv
 
 ---
 
-### 3. 仮想Python環境の有効化
+### 仮想Python環境の有効化
 
 PowerShellの場合は以下を実行します。
 
@@ -110,7 +110,7 @@ C:\...\diggle\.venv\Scripts\python.exe
 
 ---
 
-### 4. VS CodeのPython Interpreter設定
+### VS CodeのPython Interpreter設定
 
 VS Codeで以下を実行します。
 
@@ -120,7 +120,7 @@ VS Codeで以下を実行します。
 
 ---
 
-### 5. 必要なライブラリのインストール
+### 必要なライブラリのインストール
 
 仮想Python環境が有効になっている状態で、以下を実行します。
 
@@ -133,7 +133,7 @@ python -m pip install -r requirements.txt
 
 ---
 
-### 6. 設定ファイルの確認
+### 設定ファイルの確認
 
 環境ごとに異なる設定は `.env` に設定します。
 
@@ -167,6 +167,152 @@ browser:
 ```text
 python -m playwright install chromium
 ```
+
+---
+
+
+## Playwright Codegenによるブラウザー操作の記録
+
+Playwrightの `codegen` を使用すると、ブラウザー上で実際に行ったクリックや入力などの操作を記録し、PlaywrightのPythonコードを自動生成できます。
+
+DIGGLEの画面操作を新たに実装する場合や、画面変更に伴ってLocatorを確認・修正する場合に使用します。
+
+### 仮想Python環境の有効化
+
+VS Codeでプロジェクトフォルダを開き、仮想Python環境を有効化します。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+ターミナルの先頭に `(.venv)` が表示されていることを確認します。
+
+```text
+(.venv) PS C:\...\diggle>
+```
+
+### Codegenの起動
+
+以下のコマンドを実行します。
+
+```powershell
+playwright codegen --target python --channel chrome
+```
+
+URLが分かっている場合は、起動時にURLを指定することもできます。
+
+```powershell
+playwright codegen --target python --channel chrome https://example.com
+```
+
+本プロジェクトでは、Playwright管理Chromiumではなく、端末にインストールされているGoogle Chromeを使用するため、`--channel chrome` を指定します。
+
+Codegenを起動すると、以下の2つのウィンドウが表示されます。
+
+- Google Chrome
+- Playwright Inspector
+
+### ブラウザー操作の記録
+
+起動したGoogle Chromeで、実装したい操作を実際に行います。
+
+例えば、以下のような操作を行います。
+
+1. DIGGLEを開く
+2. 必要に応じてログインする
+3. 対象画面へ移動する
+4. ボタンやリンクをクリックする
+5. 入力欄へ値を入力する
+6. ファイルを選択する
+7. 登録・実行などのボタンをクリックする
+
+ブラウザーで操作すると、Playwright Inspectorに対応するPythonコードが自動的に生成されます。
+
+例えば、以下のようなコードが生成されます。
+
+```python
+page.get_by_role("button", name="アップロード").click()
+page.get_by_label("ファイル").set_input_files("sample.csv")
+page.get_by_role("button", name="実行").click()
+```
+
+> [!NOTE]
+> Codegenで生成されたコードをそのままアプリケーションへ組み込むのではなく、既存の処理構成に合わせて必要な操作やLocatorを取り込んでください。
+
+### Locatorの確認
+
+特定のボタンや入力欄について、PlaywrightでどのようにLocatorを指定すればよいか確認したい場合にもCodegenを使用できます。
+
+Playwright Inspectorで記録を停止し、`Pick Locator` を選択します。
+
+その状態でブラウザー上の対象要素を選択すると、例えば以下のようなLocatorが生成されます。
+
+```python
+page.get_by_role("button", name="登録")
+```
+
+または、
+
+```python
+page.get_by_text("データ取込")
+```
+
+生成されたLocatorをコピーし、既存のPythonコードへ取り込みます。
+
+Locatorは、可能な限り以下のようなユーザーから見た意味に基づく指定を優先します。
+
+```python
+page.get_by_role(...)
+page.get_by_label(...)
+page.get_by_text(...)
+```
+
+画面構造に強く依存するCSS SelectorやXPathは、画面変更によって動作しなくなる可能性があるため、必要な場合を除いて使用しません。
+
+### 生成されたコードの利用
+
+Codegenで生成されたコードは、Playwright InspectorのCopyボタンからコピーできます。
+
+生成されたコードから必要な処理を抜き出し、本アプリケーションのソースコードへ実装します。
+
+例えば、Codegenで以下が生成された場合、
+
+```python
+page.get_by_role("button", name="アップロード").click()
+page.get_by_label("ファイル").set_input_files("sample.csv")
+page.get_by_role("button", name="実行").click()
+```
+
+アプリケーションでは、必要に応じて以下のように関数化します。
+
+```python
+def upload_csv(page, csv_path):
+    page.get_by_role("button", name="アップロード").click()
+    page.get_by_label("ファイル").set_input_files(csv_path)
+    page.get_by_role("button", name="実行").click()
+```
+
+Codegenは完成したプログラムを生成するためではなく、主に以下の用途で使用します。
+
+- ブラウザー操作の記録
+- Playwrightコードのひな型作成
+- Locatorの調査
+- DIGGLE画面変更時のLocator再確認
+
+### Codegenの終了
+
+操作の記録が完了したら、Playwright InspectorおよびGoogle Chromeを閉じます。
+
+ターミナルから終了する場合は、以下を入力します。
+
+```text
+Ctrl + C
+```
+
+> [!IMPORTANT]
+> Codegenでログイン操作を記録した場合、ユーザーID、パスワード、認証情報などが生成コードに含まれていないか確認してください。
+>
+> パスワードやCookieなどの認証情報は、ソースコードやGitリポジトリへ登録しないでください。
 
 ---
 

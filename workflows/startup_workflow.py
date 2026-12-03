@@ -70,15 +70,15 @@ class StartupWorkflow:
         month_value = tk.StringVar(
             value=previous_month(date.today()).strftime(TARGET_MONTH_FORMAT)
         )
+        definition_by_category = {
+            definition.category: definition
+            for definition in BACKLOG_DEFINITIONS
+            if definition.status_managed
+        }
         definitions = tuple(
-            sorted(
-                (
-                    definition
-                    for definition in BACKLOG_DEFINITIONS
-                    if definition.status_managed
-                ),
-                key=lambda definition: definition.number,
-            )
+            definition_by_category[category]
+            for category in ProcessCategory
+            if category in definition_by_category
         )
         check_values = {
             definition.category: tk.BooleanVar(value=True)
@@ -177,6 +177,13 @@ class StartupWorkflow:
                 for definition in definitions
                 if check_values[definition.category].get()
             )
+            if not selected:
+                messagebox.showerror(
+                    "入力エラー",
+                    "実行対象を1件以上選択してください。",
+                    parent=root,
+                )
+                return
             result = ExecutionSelection(target_month, selected)
             root.destroy()
             execution_status.start(
@@ -296,9 +303,11 @@ class StartupWorkflow:
         chrome_path = self.resolve_chrome_executable()
         user_data_dir = Path(settings.browser.user_data_dir)
         user_data_dir.mkdir(parents=True, exist_ok=True)
-
         logger.info(
             "通常Chromeを起動します。Google認証後、Chromeを閉じてください。"
+        )
+        creation_flags = (
+            subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0
         )
         process = subprocess.Popen(
             [
@@ -309,17 +318,37 @@ class StartupWorkflow:
                 settings.google.docs_url,
             ],
             close_fds=True,
+            creationflags=creation_flags,
         )
         try:
             process.wait(
                 timeout=settings.google.manual_sign_in_timeout_ms / 1_000
             )
         except subprocess.TimeoutExpired as exc:
-            process.terminate()
+            self.terminate_process_tree(process)
             raise TimeoutError(
                 "Google手動認証がタイムアウトしました。"
                 "Chromeを閉じて再実行してください。"
             ) from exc
+
+    def terminate_process_tree(self, process: subprocess.Popen[bytes]) -> None:
+        """手動認証用Chromeと子プロセスを確実に終了する。"""
+        if process.poll() is not None:
+            return
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        else:
+            process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=10)
 
     def show_google_sign_in_guidance(self) -> bool:
         """Google手動認証を開始することを利用者へ確認する。"""
